@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Papatūānuku Awakened | Interactive Story</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+        :root {
+            --earth-dark: #1a2f23;
+            --earth-mid: #2d4f3c;
+            --earth-light: #f4f7f5;
+            --accent: #d4a373;
+            --self-reg: #4f46e5;
+        }
+
+        body {
+            background-color: var(--earth-light);
+            color: var(--earth-dark);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Accordion Styles */
+        .story-section {
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            transition: all 0.5s ease;
+        }
+
+        .section-header {
+            cursor: pointer;
+            padding: 2.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            transition: background 0.3s;
+        }
+
+        .section-header:hover {
+            background: #fcfdfc;
+        }
+
+        .section-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.6s cubic-bezier(0.4, 0, 0.2, 1), padding 0.5s ease;
+            background: white;
+        }
+
+        .section-active .section-content {
+            max-height: 4000px; 
+            padding-bottom: 4rem;
+        }
+
+        .section-active .chevron {
+            transform: rotate(180deg);
+        }
+
+        .chevron {
+            transition: transform 0.3s;
+        }
+
+        .story-image {
+            width: 100%;
+            height: auto;
+            max-height: 500px;
+            object-fit: cover;
+            background: #cbd5e1;
+        }
+
+        /* Tooltip Style */
+        .vocab {
+            border-bottom: 2px dotted var(--accent);
+            cursor: help;
+            position: relative;
+            font-weight: 600;
+        }
+
+        .vocab::after {
+            content: attr(data-def);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--earth-dark);
+            color: white;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            width: 220px;
+            text-align: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+            z-index: 100;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 400;
+            box-shadow: 0 10px 15px rgba(0,0,0,0.2);
+        }
+
+        .vocab:hover::after {
+            opacity: 1;
+            visibility: visible;
+            bottom: 110%;
+        }
+
+        .activity-box {
+            background: #f8faff;
+            border: 2px solid #eef2ff;
+            border-radius: 16px;
+            padding: 2rem;
+            margin: 2rem;
+        }
+
+        /* Drag and Drop Styles */
+        .drop-zone {
+            min-height: 100px;
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            padding: 15px;
+            transition: all 0.3s;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.8rem;
+        }
+        .drop-zone.hover { border-color: var(--self-reg); background: #f0f9ff; }
+        .drag-item {
+            cursor: grab;
+            padding: 12px 18px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            user-select: none;
+        }
+
+        /* Dial Styles */
+        .dial-container {
+            max-width: 300px;
+            margin: 20px auto;
+            text-align: center;
+        }
+        input[type=range] { width: 100%; cursor: pointer; }
+
+        .btn-action {
+            background: var(--earth-mid);
+            color: white;
+            padding: 0.8rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-action:hover {
+            background: var(--earth-dark);
+            transform: translateY(-2px);
+        }
+
+        .meter-container {
+            height: 12px;
+            background: #e2e8f0;
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        .meter-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #fbbf24, #34d399);
+            width: 0%;
+            transition: width 1s ease-in-out;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur-sm border-b border-gray-100 py-4 px-6">
+        <div class="max-w-5xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold tracking-tight">PAPA: <span class="text-indigo-600">The Grounded One</span></h1>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Te Taiao & Self-Regulation</span>
+        </div>
+    </nav>
+
+    <header class="py-16 px-6 text-center max-w-4xl mx-auto">
+        <span class="text-indigo-600 font-bold tracking-[0.3em] uppercase text-sm">A Story of Connection</span>
+        <h1 class="text-5xl md:text-6xl font-bold mt-4 mb-6">Papatūānuku <br><span class="italic text-emerald-900">Awakened</span></h1>
+        <p class="text-lg text-gray-600 leading-relaxed">
+            Unfold the chapters below. As you read, help Papa use her grounding skills to protect the Waitaki River.
+        </p>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-6 pb-32">
+
+        <!-- PART 1 -->
+        <div class="story-section section-active" id="sec1">
+            <div class="section-header" onclick="toggleSection('sec1')">
+                <div class="flex items-center space-x-4">
+                    <span class="bg-indigo-100 text-indigo-600 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">1</span>
+                    <h2 class="text-2xl font-bold">The Silent Water</h2>
+                </div>
+                <svg class="chevron w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </div>
+            <div class="section-content">
+                <img src="part1.jpg" alt="Papa standing by the oily stream" class="story-image" onerror="this.src='https://via.placeholder.com/800x400?text=Check+filename:+part1.jpg+in+root+folder'">
+                <div class="p-8 md:p-12">
+                    <p class="text-lg leading-relaxed mb-6">
+                        Papa knelt by the Waitaki. Usually, the water was a mirror for the sky, reflecting the kōwhai trees that lined the banks. But today, it was choked with a thick, grey swirl that smelled of bitter metal. In the shallow reeds, she saw a dead eel, its belly white and its <span class="vocab" data-def="The life force or deep spirit of a person or place.">mauri</span> gone. A sudden heat rushed to her chest—a <span class="vocab" data-def="A feeling that happens inside your body before you even think about it.">physical trigger</span>. 
+                    </p>
+                    <p class="text-lg leading-relaxed">
+                        Her breath became short and sharp, like the jagged scrap metal piled outside the factory upstream. Her hands began to shake with a fierce, hot energy. She wanted to run to those metal doors and scream until her lungs hurt. Instead, she sat on a flat, mossy rock and placed her palms flat against the earth. She practiced <span class="vocab" data-def="Stopping yourself from doing the first thing you feel like doing.">impulse control</span>, closing her eyes and matching her breathing to the slow, steady rhythm of the land until the roar in her ears turned back into the song of the wind.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PART 2 -->
+        <div class="story-section" id="sec2">
+            <div class="section-header" onclick="toggleSection('sec2')">
+                <div class="flex items-center space-x-4">
+                    <span class="bg-indigo-100 text-indigo-600 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">2</span>
+                    <h2 class="text-2xl font-bold">Weaving the Promise</h2>
+                </div>
+                <svg class="chevron w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </div>
+            <div class="section-content">
+                <img src="part2.jpg" alt="Papa weaving harakeke" class="story-image" onerror="this.src='https://via.placeholder.com/800x400?text=Check+filename:+part2.jpg+in+root+folder'">
+                <div class="p-8 md:p-12">
+                    <p class="text-lg leading-relaxed mb-6">
+                        "This river is part of my <span class="vocab" data-def="Your family tree and how you are connected to the land and history.">whakapapa</span>," she whispered into the cool morning air. She began to gather long, green blades of harakeke. Each slice of the knife was careful; each twist of the fiber was intentional. Her movements were a sign of <span class="vocab" data-def="Keeping your focus on one thing even when you feel big emotions.">sustained attention</span>.
+                    </p>
+                    <p class="text-lg leading-relaxed">
+                        She knew that to place a <span class="vocab" data-def="A special rule or restriction to protect a place or thing.">rāhui</span> that people would actually respect, she couldn't be a leaf blown about by her own anger. She had to be the trunk of the tōtara—deep-rooted and unmoving.
+                    </p>
+                    
+                    <div class="activity-box">
+                        <h3 class="text-xl font-bold mb-4">Activity: Placing the Rāhui</h3>
+                        <p class="text-sm text-gray-600 mb-6 italic">Drag the correct traditional items into the protection zones to show Papa's grounded boundary.</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div class="space-y-4">
+                                <p class="text-xs font-bold uppercase text-gray-400">Items to Choose</p>
+                                <div id="dragItems" class="flex flex-wrap gap-2">
+                                    <div class="drag-item" draggable="true" ondragstart="drag(event)" id="flax">Woven Flax</div>
+                                    <div class="drag-item" draggable="true" ondragstart="drag(event)" id="cloth">Red Puff Markers</div>
+                                    <div class="drag-item" draggable="true" ondragstart="drag(event)" id="wire">Barbed Wire</div>
+                                    <div class="drag-item" draggable="true" ondragstart="drag(event)" id="siren">Loud Siren</div>
+                                </div>
+                            </div>
+                            <div class="space-y-4">
+                                <p class="text-xs font-bold uppercase text-gray-400">Rāhui Boundaries</p>
+                                <div class="drop-zone" ondrop="drop(event, 'correct')" ondragover="allowDrop(event)">Drop Zone A</div>
+                                <div class="drop-zone" ondrop="drop(event, 'correct')" ondragover="allowDrop(event)">Drop Zone B</div>
+                            </div>
+                        </div>
+                        <div id="dragFeedback" class="mt-6 p-4 rounded-lg bg-white border hidden text-sm font-medium"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PART 3 -->
+        <div class="story-section" id="sec3">
+            <div class="section-header" onclick="toggleSection('sec3')">
+                <div class="flex items-center space-x-4">
+                    <span class="bg-indigo-100 text-indigo-600 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">3</span>
+                    <h2 class="text-2xl font-bold">The Council's Clipboards</h2>
+                </div>
+                <svg class="chevron w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </div>
+            <div class="section-content">
+                <img src="part3.jpg" alt="Confrontation with the Council" class="story-image" onerror="this.src='https://via.placeholder.com/800x400?text=Check+filename:+part3.jpg+in+root+folder'">
+                <div class="p-8 md:p-12">
+                    <p class="text-lg leading-relaxed mb-6">
+                        The quiet was broken by the crunch of gravel. A man from the Council, Mr. Henderson, marched toward her, clutching a silver clipboard like a shield. "This is an illegal obstruction of a commercial drainage path!" he barked, pointing a pen at the woven rāhui. 
+                    </p>
+                    <p class="text-lg leading-relaxed">
+                        Papa felt a sharp spike of frustration. Her jaw tightened and she felt the urge to snap back with a clever insult. But she caught herself. She used <span class="vocab" data-def="Changing how you look at a problem so it doesn't overwhelm you.">cognitive reappraisal</span>, reminding herself: *He only sees the paper in his hand. If I lose my temper, I become the problem instead of the solution.*
+                    </p>
+
+                    <div class="activity-box">
+                        <h3 class="text-xl font-bold mb-2">Activity: The Regulation Dial</h3>
+                        <p class="text-sm text-gray-600 mb-6 text-center">Help Papa keep her cool as she addresses the official.</p>
+                        
+                        <div class="dial-container">
+                            <div id="dialLabel" class="font-bold text-lg mb-2 text-indigo-600">Balanced & Alert</div>
+                            <input type="range" id="regDial" min="0" max="100" value="50" oninput="updateDial(this.value)">
+                            <div class="flex justify-between text-[10px] mt-1 font-bold">
+                                <span class="text-red-500 uppercase">Reactive</span>
+                                <span class="text-green-500 uppercase">Regulated</span>
+                            </div>
+                            <button class="mt-6 btn-action w-full" onclick="testDial()">Speak to the Council</button>
+                        </div>
+                        <div id="dialOutput" class="mt-6 p-4 rounded-lg bg-white border hidden text-sm"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PART 4 -->
+        <div class="story-section" id="sec4">
+            <div class="section-header" onclick="toggleSection('sec4')">
+                <div class="flex items-center space-x-4">
+                    <span class="bg-indigo-100 text-indigo-600 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">4</span>
+                    <h2 class="text-2xl font-bold">The People of the Land</h2>
+                </div>
+                <svg class="chevron w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </div>
+            <div class="section-content">
+                <img src="part4.jpg" alt="Community standing together" class="story-image" onerror="this.src='https://via.placeholder.com/800x400?text=Check+filename:+part4.jpg+in+root+folder'">
+                <div class="p-8 md:p-12">
+                    <p class="text-lg leading-relaxed mb-6">
+                        By noon, the riverbank was no longer empty. Dozens of <span class="vocab" data-def="The people of the land; the guardians.">tangata whenua</span> had arrived. Some young men arrived with loud voices, wanting to block the factory trucks and start a fight. They were hurting, and that hurt was turning into fire.
+                    </p>
+                    <p class="text-lg leading-relaxed mb-6">
+                        Papa knew that her own <span class="vocab" data-def="The way your mood and energy can 'infect' the people around you.">emotional state</span> would act like a mirror for everyone else. If she remained a beacon of quiet strength, they would stay focused. If she let the anger take over, the whole crowd would boil over into chaos. 
+                    </p>
+                    
+                    <div class="activity-box">
+                        <h3 class="text-xl font-bold mb-4">Leadership Choice</h3>
+                        <p class="text-sm text-gray-600 mb-6">Choose how Papa leads the community through this tense moment.</p>
+                        <div class="space-y-3">
+                            <button onclick="leadChoice('sing')" class="w-full text-left p-4 rounded-lg bg-white border border-gray-200 hover:border-indigo-400">
+                                <strong>Option A:</strong> Start a quiet waiata (song) to focus everyone's breathing.
+                            </button>
+                            <button onclick="leadChoice('shout')" class="w-full text-left p-4 rounded-lg bg-white border border-gray-200 hover:border-red-400">
+                                <strong>Option B:</strong> Encourage everyone to shout at the workers to show their strength.
+                            </button>
+                            <button onclick="leadChoice('explain')" class="w-full text-left p-4 rounded-lg bg-white border border-gray-200 hover:border-green-400">
+                                <strong>Option C:</strong> Share a story of the river's ancestors to calm the atmosphere.
+                            </button>
+                        </div>
+                        <div id="leadOutput" class="mt-4 p-4 rounded-lg bg-white border hidden text-sm"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PART 5 -->
+        <div class="story-section" id="sec5">
+            <div class="section-header" onclick="toggleSection('sec5')">
+                <div class="flex items-center space-x-4">
+                    <span class="bg-indigo-100 text-indigo-600 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">5</span>
+                    <h2 class="text-2xl font-bold">The River's Song</h2>
+                </div>
+                <svg class="chevron w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </div>
+            <div class="section-content">
+                <img src="part5.jpg" alt="Restored river ecosystem" class="story-image" onerror="this.src='https://via.placeholder.com/800x400?text=Check+filename:+part5.jpg+in+root+folder'">
+                <div class="p-8 md:p-12 text-center">
+                    <p class="text-lg leading-relaxed mb-8 text-left">
+                        The rāhui held for weeks, and the factory pipes finally went dry. Because Papa remained grounded and professional, the Council couldn't dismiss her as an 'angry protester'—they had to listen to her as a leader. They eventually realized that the cost of cleaning the water was much lower than the cost of losing the community's trust.
+                    </p>
+                    <div class="text-left bg-emerald-50 p-6 rounded-2xl mb-8 border border-emerald-100">
+                        <h4 class="font-bold text-emerald-900 mb-2">The Result of Regulation:</h4>
+                        <ul class="list-disc ml-5 space-y-2 text-emerald-800 text-sm">
+                            <li><strong>Cleaner Runoff:</strong> The factory installed a new filter system.</li>
+                            <li><strong>Return of Life:</strong> Whitebait (<span class="vocab" data-def="Native whitebait; a sign of a healthy river ecosystem.">inanga</span>) have returned to the shallows.</li>
+                            <li><strong>Unity:</strong> The community learned how to stand for the land without losing themselves to rage.</li>
+                        </ul>
+                    </div>
+                    <p class="text-lg leading-relaxed mb-8 text-left">
+                        Papa stands on the bank today, the water clear and cold. She knows she didn't win because she was the loudest. She won because she knew how to manage the storm inside her, turning it into a force that could heal the world.
+                    </p>
+                    
+                    <div class="py-12 border-t border-gray-100">
+                        <div class="max-w-xs mx-auto">
+                            <div class="meter-container"><div id="finalMeter" class="meter-fill"></div></div>
+                            <p class="text-[10px] mt-1 text-gray-400 font-bold tracking-tighter uppercase">Regulation Mastery: 100%</p>
+                        </div>
+                        <button onclick="location.reload()" class="mt-8 btn-action">Start Again</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-indigo-950 text-indigo-100 py-16 px-6 text-center">
+        <p class="max-w-2xl mx-auto italic">"Ko au te awa, ko te awa ko au." <br> (I am the river, the river is me.)</p>
+    </footer>
+
+    <script>
+        // Smooth accordion logic
+        function toggleSection(id) {
+            const sections = document.querySelectorAll('.story-section');
+            sections.forEach(sec => {
+                if (sec.id === id) {
+                    sec.classList.toggle('section-active');
+                    if (id === 'sec5' && sec.classList.contains('section-active')) {
+                        setTimeout(() => document.getElementById('finalMeter').style.width = '100%', 300);
+                    }
+                } else {
+                    sec.classList.remove('section-active');
+                }
+            });
+        }
+
+        // Drag and Drop Logic
+        function allowDrop(ev) { ev.preventDefault(); ev.target.classList.add('hover'); }
+        function drag(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+        function drop(ev, type) {
+            ev.preventDefault();
+            ev.target.classList.remove('hover');
+            const data = ev.dataTransfer.getData("text");
+            const draggedEl = document.getElementById(data);
+            const feedback = document.getElementById('dragFeedback');
+            feedback.classList.remove('hidden');
+
+            if (data === 'flax' || data === 'cloth') {
+                ev.target.innerHTML = "";
+                ev.target.appendChild(draggedEl);
+                feedback.innerHTML = "<span class='text-green-600'>Excellent choice.</span> Woven flax and red puff markers are peaceful and sacred ways to mark a rāhui.";
+                feedback.className = "mt-6 p-4 rounded-lg bg-green-50 border border-green-200 text-sm font-medium";
+            } else {
+                feedback.innerHTML = "<span class='text-red-600'>Think again.</span> Barbed wire and loud sirens come from a place of aggression. Try a more grounded approach.";
+                feedback.className = "mt-6 p-4 rounded-lg bg-red-50 border border-red-200 text-sm font-medium";
+            }
+        }
+
+        // Dial Interaction Logic
+        function updateDial(val) {
+            const label = document.getElementById('dialLabel');
+            if(val < 30) {
+                label.innerText = "Tense & Emotional";
+                label.className = "font-bold text-lg mb-2 text-red-600";
+            } else if (val > 70) {
+                label.innerText = "Deeply Grounded";
+                label.className = "font-bold text-lg mb-2 text-green-600";
+            } else {
+                label.innerText = "Balanced & Alert";
+                label.className = "font-bold text-lg mb-2 text-indigo-600";
+            }
+        }
+
+        function testDial() {
+            const val = document.getElementById('regDial').value;
+            const output = document.getElementById('dialOutput');
+            output.classList.remove('hidden');
+            
+            if (val < 40) {
+                output.innerHTML = "<strong>Result:</strong> Your voice shakes and you start yelling. Mr. Henderson feels attacked and immediately stops listening. 'I'll let the police handle this,' he says, walking away.";
+                output.style.borderColor = "#ef4444";
+            } else if (val > 60) {
+                output.innerHTML = "<strong>Result:</strong> You speak with a calm, deep authority. Henderson is surprised. He expected a fight, but your composure makes him stop and actually hear your concerns.";
+                output.style.borderColor = "#10b981";
+            } else {
+                output.innerHTML = "<strong>Result:</strong> You're holding it together, but barely. Henderson can tell you're frustrated, and he uses it to try and talk over you. You need to breathe and ground yourself more.";
+                output.style.borderColor = "#6366f1";
+            }
+        }
+
+        // Leadership Choices
+        function leadChoice(type) {
+            const output = document.getElementById('leadOutput');
+            output.classList.remove('hidden');
+            if(type === 'sing' || type === 'explain') {
+                output.innerHTML = "<strong>Success:</strong> Your calm spreads through the crowd like a cool breeze. The energy shifts from anger to collective strength. The rāhui stands tall.";
+                output.style.borderColor = "#10b981";
+            } else {
+                output.innerHTML = "<strong>Setback:</strong> The noise escalates. Someone throws a stone. The police move in, and the focus shifts from the river to the conflict. The message is lost in the chaos.";
+                output.style.borderColor = "#ef4444";
+            }
+        }
+    </script>
+</body>
+</html>
